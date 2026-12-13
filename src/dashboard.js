@@ -126,7 +126,7 @@ function render() {
 
   // Alerts
   const aEl = $('alertList'); aEl.innerHTML = '';
-  const list = al.slice().sort((a, b) => (a.seen - b.seen) || b.invoice_date.localeCompare(a.invoice_date)).slice(0, 12);
+  const list = al.slice().sort((a, b) => (a.seen - b.seen) || b.invoice_date.localeCompare(a.invoice_date)).slice(0, 8);
   if (!list.length) aEl.innerHTML = '<div class="empty">No price changes of 5% or more yet.</div>';
   for (const a of list) {
     const row = document.createElement('div'); row.className = 'alert' + (a.seen ? ' seen' : '');
@@ -134,7 +134,7 @@ function render() {
     const t = document.createElement('div'); t.textContent = alertText(a);
     const m = document.createElement('div'); m.className = 'muted';
     m.textContent = a.vendor + ' · ' + short(a.invoice_date) + (showStores ? ' · ' + storeName(a.store_id) : '') +
-      (a.impact ? ' · ' + (a.impact > 0 ? '+' : '') + fmt2(a.impact) + ' on this order' : '');
+      (a.impact ? ' · ' + (a.impact > 0 ? '+' : '−') + fmt2(Math.abs(a.impact)) + ' on this order' : '');
     what.append(t, m);
     const pct = document.createElement('span'); pct.className = 'pct ' + (a.pct_change > 0 ? 'up' : 'down');
     pct.textContent = (a.pct_change > 0 ? '▲' : '▼') + Math.abs(a.pct_change) + '%';

@@ -58,7 +58,7 @@ main.wide { max-width:980px; }
 .dash-head select { width:auto; max-width:60%; padding:8px 10px; font-size:15px; }
 .kpis { display:grid; grid-template-columns:repeat(2, 1fr); gap:10px; margin-bottom:14px; }
 @media (min-width:760px) { .kpis { grid-template-columns:repeat(4, 1fr); }
-  #sDash { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
+  #sDash { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; align-items:start; }
   #sDash > .card:first-child, #sDash > .kpis, #sDash > #dashMsg { grid-column:1 / -1; } }
 #sDash.hidden { display:none !important; }
 .kpi { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
