@@ -3,18 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mister O1 Invoices</title>
+  <title>Invoice Pilot</title>
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
   <header>
-    <b>Mister O1 Invoices</b>
+    <b>Invoice Pilot</b>
     <nav id="nav" class="hidden">
-      <a href="#/">Invoice</a>
+      <a href="#/">New invoice</a>
+      <a href="#/dashboard">Dashboard</a>
       <a href="#/profile" id="who"></a>
     </nav>
   </header>
-  <div class="test">CLASS PROJECT — demo sheet only, emails go to you</div>
+  <div class="test">CLASS PROJECT — sample data only, emails go only to you</div>
 
   <main>
     <!-- Loading -->
@@ -25,10 +26,55 @@
     <!-- Sign in -->
     <section id="sLogin" class="card hidden">
       <h2>Sign in</h2>
-      <p class="muted">Reads vendor invoices with AI and logs them in the weekly sheet.
+      <p class="muted">AI reads every vendor invoice, logs it, and warns you when prices go up.
         <a href="/about/">What is this?</a></p>
-      <button id="btnGoogle">Sign in with Google</button>
+      <div class="demo">
+        <b>Try the demo</b>
+        <p class="muted">A 3-store demo restaurant group with 8 weeks of sample invoices.</p>
+        <label for="dEmail">Email</label>
+        <input id="dEmail" type="email" value="demo@invoicepilot.test" autocomplete="username">
+        <label for="dPass">Password (in the class submission)</label>
+        <input id="dPass" type="password" autocomplete="current-password">
+        <button id="btnDemo">Sign in to the demo</button>
+      </div>
+      <button id="btnGoogle" class="secondary">Sign in with Google</button>
       <div id="loginMsg"></div>
+    </section>
+
+    <!-- Join or create a store (first sign-in) -->
+    <section id="sStore" class="card hidden">
+      <h2>Set up your store</h2>
+      <p class="muted">Your manager or owner can give you an invite code.</p>
+      <label for="joinCode">Invite code</label>
+      <input id="joinCode" maxlength="6" autocapitalize="characters" placeholder="e.g. AB12CD">
+      <button id="btnJoin">Join store</button>
+      <p class="muted" style="text-align:center;margin-top:18px">— or start a new store —</p>
+      <label for="newStore">Store name</label>
+      <input id="newStore" placeholder="e.g. Boca Raton">
+      <label for="newGroup">Restaurant group / brand</label>
+      <input id="newGroup" placeholder="e.g. Tony's Pizza Group">
+      <button id="btnCreate" class="secondary">Create store (you'll be the owner)</button>
+      <div id="storeMsg"></div>
+    </section>
+
+    <!-- Dashboard -->
+    <section id="sDash" class="hidden">
+      <div class="card">
+        <div class="dash-head">
+          <h2>Dashboard</h2>
+          <select id="dStore" class="hidden" aria-label="Store"></select>
+        </div>
+        <div id="dWeekLabel" class="muted"></div>
+      </div>
+      <div id="kpis" class="kpis"></div>
+      <div class="card"><h2>Weekly spend</h2><div id="chWeeks" class="weeks"></div>
+        <p class="muted">Tap a week to see where the money went.</p></div>
+      <div class="card"><h2>Price alerts</h2><div id="alertList"></div></div>
+      <div class="card"><h2 id="catTitle">Spend by category</h2><div id="chCats"></div></div>
+      <div class="card"><h2>Top vendors · last 4 weeks</h2><div id="chVendors"></div></div>
+      <div class="card hidden" id="storesCard"><h2 id="storesTitle">Stores side by side</h2><div id="chStores"></div></div>
+      <div class="card"><h2>Recent invoices</h2><div id="recent"></div></div>
+      <div id="dashMsg"></div>
     </section>
 
     <!-- Upload -->
@@ -66,6 +112,12 @@
         <input id="total" type="number" step="0.01" inputmode="decimal">
       </div>
 
+      <div id="priceCard" class="card alerts-card hidden">
+        <h2>⚠️ Price changes on this invoice</h2>
+        <div id="priceList"></div>
+        <p class="muted">Compared with the last time your store bought each item.</p>
+      </div>
+
       <div class="card">
         <h2>Categories</h2>
         <div id="lines"></div>
@@ -95,23 +147,29 @@
       <h2>✅ Sent</h2>
       <div id="doneInfo"></div>
       <button id="btnAnother">Send another invoice</button>
+      <button id="btnToDash" class="secondary">Open the dashboard</button>
     </section>
 
     <!-- Profile -->
     <section id="sProfile" class="card hidden">
       <h2>Your profile</h2>
+      <div id="pStore" class="store-box"></div>
+      <div id="pSwitchBox" class="hidden">
+        <label for="pSwitch">Working in store</label>
+        <select id="pSwitch"></select>
+      </div>
       <label>Email</label>
       <input id="pEmail" disabled>
       <label>Name</label>
       <input id="pName" autocomplete="name">
-      <label>Initials (goes in the sheet's "Sent By" column)</label>
+      <label>Initials (shown as "Sent by")</label>
       <input id="pInitials" maxlength="4" autocapitalize="characters">
       <button id="btnSave">Save</button>
       <button id="btnLogout" class="secondary">Sign out</button>
       <div id="profileMsg"></div>
     </section>
   </main>
-  <footer><a href="/about/">About</a> · <a href="/privacy/">Privacy Policy</a></footer>
+  <footer>Invoice Pilot · <a href="/about/">About</a> · <a href="/privacy/">Privacy Policy</a></footer>
 
   <script type="module" src="/src/main.js"></script>
 </body>

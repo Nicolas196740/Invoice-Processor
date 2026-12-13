@@ -28,10 +28,24 @@ const TOOL = {
         items: { type: 'object', additionalProperties: false,
           properties: { category: { type: 'string', enum: CATEGORIES }, amount: { type: 'number' } }, required: ['category', 'amount'] },
       },
+      items: {
+        type: 'array',
+        description: 'Every product line on the invoice (all pages), in order. Skip subtotal, tax, fuel/delivery fee and total rows. Use 0 for a number that is not printed.',
+        items: { type: 'object', additionalProperties: false,
+          properties: {
+            description: { type: 'string', description: 'Product name as printed, including pack size (e.g. "Mozzarella WM Shred 4/5 LB").' },
+            item_code: { type: 'string', description: 'Item / product code as printed, empty string if none.' },
+            quantity: { type: 'number', description: 'Quantity shipped (not ordered).' },
+            unit: { type: 'string', description: 'Unit as printed (CS, EA, LB, BTL...), empty string if none.' },
+            unit_price: { type: 'number', description: 'Price per unit as printed.' },
+            line_total: { type: 'number', description: 'Extended amount for this line.' },
+          },
+          required: ['description', 'item_code', 'quantity', 'unit', 'unit_price', 'line_total'] },
+      },
       notes: { type: 'string', description: 'Only if something needs a human: handwritten changes, credits/returns, unreadable numbers, missing pages. Empty string otherwise.' },
     },
     required: ['known_vendor', 'vendor_name_on_invoice', 'invoice_number', 'invoice_date', 'invoice_total',
-               'summary_groups', 'category_split', 'notes'],
+               'summary_groups', 'category_split', 'items', 'notes'],
   },
 };
 
@@ -46,7 +60,8 @@ const PROMPT =
   '- GFS (Gordon Food Service) invoices have a "Category Summary" or "Group Summary" table on the last page. Copy every row into summary_groups with its TOTAL column.\n' +
   '- For other vendors, fill category_split so it adds up to the invoice total.\n' +
   vendorHints + '\n' +
-  '- For unknown vendors, choose the most fitting categories from the list.';
+  '- For unknown vendors, choose the most fitting categories from the list.\n' +
+  '- List every product line in items with its item code, quantity shipped, unit price and line total, exactly as printed.';
 
 /** Sends the PDF to Claude and returns the record_invoice fields. */
 export async function readInvoice(base64Pdf) {

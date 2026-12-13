@@ -1,13 +1,16 @@
 import { supabase } from './supabase.js';
 import { VENDORS, CATEGORIES } from '../shared/config.js';
 import { buildResult, cleanInvoice, problems, invoiceLabel, emailBody, round2 } from '../shared/rules.js';
+import { alertText } from '../shared/items.js';
+import { showDashboard } from './dashboard.js';
 
 // ───────── state + small helpers ─────────
 const S = { user: null, profile: null, files: [], data: null, extraction: null, pdfPath: null, checks: null, checking: false };
 const $ = (id) => document.getElementById(id);
 
 function show(id) {
-  ['sLoading', 'sLogin', 'sHome', 'sWorking', 'sReview', 'sDone', 'sProfile'].forEach((s) => $(s).classList.toggle('hidden', s !== id));
+  ['sLoading', 'sLogin', 'sStore', 'sDash', 'sHome', 'sWorking', 'sReview', 'sDone', 'sProfile'].forEach((s) => $(s).classList.toggle('hidden', s !== id));
+  document.querySelector('main').classList.toggle('wide', id === 'sDash');
   window.scrollTo(0, 0);
 }
 function msg(el, cls, text) {
@@ -32,19 +35,59 @@ async function signIn() {
 }
 $('btnGoogle').onclick = signIn;
 
+// Demo account (email + password), for graders and anyone trying the app.
+$('btnDemo').onclick = async () => {
+  msg('loginMsg');
+  const email = $('dEmail').value.trim(), password = $('dPass').value;
+  if (!password) return msg('loginMsg', 'bad', 'Enter the demo password.');
+  $('btnDemo').disabled = true;
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  $('btnDemo').disabled = false;
+  if (error) msg('loginMsg', 'bad', error.message === 'Invalid login credentials' ? 'Wrong email or password.' : error.message);
+  else if (location.hash === '#/signin' || location.hash === '#/demo') location.hash = '#/dashboard';
+};
+$('dPass').onkeydown = (e) => { if (e.key === 'Enter') $('btnDemo').click(); };
+
 $('btnLogout').onclick = async () => {
   await supabase.auth.signOut();
 };
 
 // ───────── profile ─────────
 async function loadProfile() {
-  const { data, error } = await supabase.from('profiles').select('*').eq('id', S.user.id).single();
+  const { data, error } = await supabase.from('profiles').select('*, stores(name, group_name, invite_code)').eq('id', S.user.id).single();
   if (error) throw new Error('Could not load your profile: ' + error.message);
   S.profile = data;
-  $('who').textContent = (data.full_name || data.email) + (data.initials ? ' (' + data.initials + ')' : '');
+  $('who').textContent = (data.full_name || data.email) + (data.stores ? ' · ' + data.stores.name : '');
 }
 
-function fillProfile() {
+async function fillProfile() {
+  const st = S.profile.stores;
+  const box = $('pStore');
+  box.innerHTML = '';
+  if (st) {
+    const a = document.createElement('div');
+    a.innerHTML = '<b></b> · <span></span>';
+    a.querySelector('b').textContent = st.name;
+    a.querySelector('span').textContent = st.group_name + ' (' + (S.profile.role === 'owner' ? 'owner' : 'staff') + ')';
+    const c = document.createElement('div');
+    c.className = 'muted';
+    c.innerHTML = 'Invite code for your team: <span class="code"></span>';
+    c.querySelector('.code').textContent = st.invite_code;
+    box.append(a, c);
+  }
+  box.classList.toggle('hidden', !st);
+  // Owners can switch which of their group's stores they send invoices for.
+  $('pSwitchBox').classList.add('hidden');
+  if (S.profile.role === 'owner') {
+    const { data } = await supabase.from('stores').select('id, name').order('name');
+    if (data && data.length > 1) {
+      const sel = $('pSwitch');
+      sel.innerHTML = '';
+      data.forEach((s) => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.name; sel.appendChild(o); });
+      sel.value = S.profile.store_id;
+      $('pSwitchBox').classList.remove('hidden');
+    }
+  }
   $('pEmail').value = S.profile.email;
   $('pName').value = S.profile.full_name;
   $('pInitials').value = S.profile.initials;
@@ -63,6 +106,32 @@ $('btnSave').onclick = async () => {
   // Saved -> go to "New invoice". (Setting the hash only fires hashchange if it actually changes.)
   if (location.hash === '#/') route();
   else location.hash = '#/';
+};
+
+$('pSwitch').onchange = async () => {
+  const { error } = await supabase.rpc('switch_store', { s: $('pSwitch').value });
+  if (error) return msg('profileMsg', 'bad', error.message);
+  await loadProfile();
+  await fillProfile();
+  msg('profileMsg', 'ok', 'New invoices now go to ' + S.profile.stores.name + '.');
+};
+
+// ───────── store setup (first sign-in) ─────────
+async function afterStore(error) {
+  if (error) return msg('storeMsg', 'bad', error.message);
+  await loadProfile();
+  location.hash = '#/';
+  route();
+}
+$('btnJoin').onclick = async () => {
+  const code = $('joinCode').value.trim().toUpperCase();
+  if (!/^[A-Z0-9]{6}$/.test(code)) return msg('storeMsg', 'bad', 'Invite codes are 6 letters/numbers.');
+  const { error } = await supabase.rpc('join_store', { code });
+  afterStore(error);
+};
+$('btnCreate').onclick = async () => {
+  const { error } = await supabase.rpc('create_store', { store_name: $('newStore').value, group_name: $('newGroup').value });
+  afterStore(error);
 };
 
 // ───────── upload ─────────
@@ -272,10 +341,37 @@ function update() {
   $('dupMsg').textContent = c.duplicate || '';
   const dupOk = !c.duplicate || $('dupOk').checked;
 
+  renderAlerts(c.alerts || []);
   $('btnSend').disabled = !(problems(d).length === 0 && dupOk && !S.checking && c.weekTab);
   const label = d.vendor && /^\d{4}-\d{2}-\d{2}$/.test(d.date) ? invoiceLabel(d) : (d.vendor || '?') + ' ??.??.?? #' + d.invoiceNumber;
   $('preview').textContent = 'Subject: [CLASS] ' + label + '\n\n' + emailBody(d.lines);
 }
+
+/** Price changes vs. the last time this store bought each item (v2). */
+function renderAlerts(alerts) {
+  $('priceCard').classList.toggle('hidden', !alerts.length);
+  const box = $('priceList');
+  box.innerHTML = '';
+  alerts.forEach((a) => {
+    const row = document.createElement('div');
+    row.className = 'alert';
+    const what = document.createElement('div');
+    what.className = 'what';
+    what.textContent = alertText(a);
+    if (a.impact) {
+      const m = document.createElement('div');
+      m.className = 'muted';
+      m.textContent = (a.impact > 0 ? '+$' : '−$') + Math.abs(a.impact).toFixed(2) + ' on this order';
+      what.appendChild(m);
+    }
+    const pct = document.createElement('span');
+    pct.className = 'pct ' + (a.pct_change > 0 ? 'up' : 'down');
+    pct.textContent = (a.pct_change > 0 ? '▲' : '▼') + Math.abs(a.pct_change) + '%';
+    row.append(what, pct);
+    box.appendChild(row);
+  });
+}
+const items = () => (S.extraction && S.extraction.items) || [];
 
 /** Calls one of our Netlify Functions as the signed-in user. */
 async function api(name, body) {
@@ -301,9 +397,9 @@ function recheck() {
     const d = screenInvoice();
     let checks;
     try {
-      checks = await api('check-invoice', { vendor: d.vendor, invoiceNumber: d.invoiceNumber, date: d.date });
+      checks = await api('check-invoice', { vendor: d.vendor, invoiceNumber: d.invoiceNumber, date: d.date, items: items() });
     } catch (e) {
-      checks = { weekTab: null, duplicate: null, errors: [e.message] };
+      checks = { weekTab: null, duplicate: null, alerts: [], errors: [e.message] };
     }
     if (seq !== checkSeq) return; // a newer check is on its way
     S.checks = checks;
@@ -337,11 +433,15 @@ $('btnSend').onclick = async () => {
   $('workingText').textContent = 'Sending…';
   show('sWorking');
   try {
-    const r = await api('submit-invoice', { pdfPath: S.pdfPath, invoice: screenInvoice(), allowDuplicate: $('dupOk').checked });
+    const r = await api('submit-invoice', { pdfPath: S.pdfPath, invoice: screenInvoice(), items: items(), allowDuplicate: $('dupOk').checked });
     const box = $('doneInfo');
     box.innerHTML = '';
     if (r.emailError) msg('doneInfo', 'bad', 'Logged and saved, but the email failed: ' + r.emailError + ' The sheet row is flagged "EMAIL FAILED".');
-    [['Subject', r.subject], ['Sent to', r.emailError ? '— (not sent)' : r.to], ['Sheet', 'tab ' + r.tab + ', row ' + r.row], ['Body', r.body]].forEach(([k, v]) => {
+    const sentTo = r.demo ? 'not sent (demo account: email shown here)' : r.emailError ? '— (not sent)' : r.to;
+    const pa = (r.alerts || []).length;
+    [['Subject', r.subject], ['Sent to', sentTo], ['Sheet', 'tab ' + r.tab + ', row ' + r.row],
+     ['Prices', r.itemCount + ' items saved' + (pa ? ' · ' + pa + ' price alert' + (pa > 1 ? 's' : '') + ' added to the dashboard' : ' · no price changes')],
+     ['Body', r.body]].forEach(([k, v]) => {
       const p = document.createElement('p');
       const b = document.createElement('b');
       b.textContent = k + ': ';
@@ -365,7 +465,8 @@ $('btnSend').onclick = async () => {
     update();
   }
 };
-$('btnAnother').onclick = () => show('sHome');
+$('btnAnother').onclick = () => { if (location.hash === '#/') show('sHome'); else location.hash = '#/'; };
+$('btnToDash').onclick = () => { location.hash = '#/dashboard'; };
 
 // ───────── pages ─────────
 function route() {
@@ -375,7 +476,9 @@ function route() {
                 new URLSearchParams(location.hash.replace(/^#/, '')).get('error_description');
     if (err) { show('sLogin'); return msg('loginMsg', 'bad', err); }
     // "Sign in to try it" on the About page links here: go straight to Google.
-    if (location.hash === '#/signin') { show('sLogin'); return signIn(); }
+    // "Try the demo" links here: show the sign-in card with the demo box.
+    if (location.hash === '#/signin' || location.hash === '#/demo') { show('sLogin'); return $('dPass').focus(); }
+    if (location.hash === '#/google') { show('sLogin'); return signIn(); }
     // Signed-out visitors see the About page first.
     return location.replace('/about/');
   }
@@ -383,6 +486,12 @@ function route() {
   if (location.hash === '#/profile' || !S.profile.initials) {
     fillProfile();
     return show('sProfile');
+  }
+  // v2: everyone works inside a store. First sign-in -> join one with a code, or create one.
+  if (!S.profile.store_id) return show('sStore');
+  if (location.hash === '#/dashboard') {
+    show('sDash');
+    return showDashboard(S.profile);
   }
   show('sHome');
 }

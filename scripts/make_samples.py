@@ -85,7 +85,7 @@ def label_value(c, x, y, pairs, size=9, gap=13):
 
 # ───────────────────────── a) GFS-style, 2 pages, Group Summary on the last page ─────────────────────────
 def gfs():
-    number, date, due = '9041587206', '10/20/2026', '10/30/2026'
+    number, date, due = '9041733518', '12/14/2026', '12/24/2026'
     # (item #, description, pack/size, qty, unit price, group, taxable)
     items = [
         ('118702', 'ANCHOVY FLLT IN OLIVE OIL', '12/28 OZ', 1, 38.42, 'Seafood', False),
@@ -115,8 +115,8 @@ def gfs():
     summary.append(('Fuel Charge', 0, fuel, 0, fuel))
     total = sum(s[4] for s in summary)
 
-    c = canvas.Canvas(str(OUT / 'sample-gfs-9041587206.pdf'), pagesize=letter)
-    c.setTitle('SAMPLE GFS-style invoice 9041587206')
+    c = canvas.Canvas(str(OUT / 'sample-gfs-9041733518.pdf'), pagesize=letter)
+    c.setTitle('SAMPLE GFS-style invoice 9041733518')
     for page in (1, 2):
         sample_marks(c, page, 2)
         c.setFont('Helvetica-Bold', 15)
@@ -157,17 +157,17 @@ def gfs():
         'Dairy': summary[4][4], 'Paper & Packaging': summary[5][4], 'Janitorial & Cleaning Supplies': summary[6][4],
         'Beverage': summary[7][4], 'Restaurant Expense': summary[8][4],
     }
-    return 'GFS', number, '2026-10-20', expected, total, summary
+    return 'GFS', number, '2026-12-14', expected, total, summary
 
 
 # ───────────────────────── b) Warehouse-style dough invoice "CO - 004512" ─────────────────────────
 def warehouse():
-    number, date = 'CO - 004512', '10/21/2026'
+    number, date = 'CO - 004871', '12/15/2026'
     items = [('DB16', 'PIZZA DOUGH BALL 16 OZ (24/CS)', 30, 38.50),
              ('DB10', 'PIZZA DOUGH BALL 10 OZ (36/CS)', 4, 41.25)]
     total = sum(q * cents(p) for _, _, q, p in items)
-    c = canvas.Canvas(str(OUT / 'sample-warehouse-CO-004512.pdf'), pagesize=letter)
-    c.setTitle('SAMPLE Warehouse-style invoice CO - 004512')
+    c = canvas.Canvas(str(OUT / 'sample-warehouse-CO-004871.pdf'), pagesize=letter)
+    c.setTitle('SAMPLE Warehouse-style invoice CO - 004871')
     sample_marks(c, 1, 1)
     c.setFont('Helvetica-Bold', 18)
     c.drawString(40, H - 55, 'WAREHOUSE 305')
@@ -186,18 +186,18 @@ def warehouse():
     c.drawString(40, 90, 'Received by: ____________________ (sample)')
     c.showPage()
     c.save()
-    return 'Warehouse', '004512', '2026-10-21', {'Dough': total}, total, None
+    return 'Warehouse', '004871', '2026-12-15', {'Dough': total}, total, None
 
 
 # ───────────────────────── c) Tita-style wine invoice ─────────────────────────
 def tita():
-    number, date, due = '11873', '10/19/2026', '11/03/2026'
+    number, date, due = '12204', '12/13/2026', '12/28/2026'
     items = [('Chianti Classico DOCG 2022', '750 ml', 12, 14.50),
              ("Montepulciano d'Abruzzo 2023", '750 ml', 12, 11.25),
              ('Pinot Grigio delle Venezie 2024', '750 ml', 6, 12.80)]
     total = sum(q * cents(p) for _, _, q, p in items)
-    c = canvas.Canvas(str(OUT / 'sample-tita-11873.pdf'), pagesize=letter)
-    c.setTitle('SAMPLE Tita-style wine invoice 11873')
+    c = canvas.Canvas(str(OUT / 'sample-tita-12204.pdf'), pagesize=letter)
+    c.setTitle('SAMPLE Tita-style wine invoice 12204')
     sample_marks(c, 1, 1)
     c.setFont('Times-Bold', 22)
     c.drawString(40, H - 58, 'Tita')
@@ -216,7 +216,7 @@ def tita():
     label_value(c, W - 220, y, [('Subtotal', '$' + money(total)), ('Sales tax', '$0.00 (resale)'), ('TOTAL DUE', '$' + money(total))], size=10, gap=15)
     c.showPage()
     c.save()
-    return 'Tita', number, '2026-10-19', {'Beverage': total}, total, None
+    return 'Tita', number, '2026-12-13', {'Beverage': total}, total, None
 
 
 if __name__ == '__main__':

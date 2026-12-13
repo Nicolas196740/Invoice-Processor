@@ -8,6 +8,8 @@ import { sheet, googleApi } from '../lib/sheets.js';
 import { findDuplicate } from '../lib/checks.js';
 import { buildEmail, sendEmail } from '../lib/mail.js';
 import { cleanInvoice, problems, invoiceLabel, emailBody, dupKey } from '../../shared/rules.js';
+import { itemsAndAlerts } from '../lib/prices.js';
+import { isDemo } from '../lib/limits.js';
 
 /** "GFS 10.15.26 #9041333489" -> "GFS 10.15.26 9041333489.pdf" (characters Storage accepts). */
 function fileNameFor(label) {
@@ -23,7 +25,7 @@ export default async (req) => {
     const body = await req.json().catch(() => ({}));
 
     // Initials come from the user's profile in the database, never from the browser.
-    const { data: profile } = await db.from('profiles').select('initials').eq('id', user.id).single();
+    const { data: profile } = await db.from('profiles').select('initials, store_id').eq('id', user.id).single();
     if (!profile || !profile.initials) throw httpError(400, 'Add your initials on the profile page first.');
 
     const pdfPath = String(body.pdfPath || '');
@@ -60,35 +62,47 @@ export default async (req) => {
     if (mv.error) throw new Error('Could not file the PDF: ' + mv.error.message);
     done.push('PDF filed');
 
-    // 3) Save invoice + lines together
-    const { data: invoiceId, error: saveErr } = await db.rpc('save_invoice', {
+    // 3) Save invoice + category lines + item prices + price alerts together (v2)
+    const { items, alerts } = await itemsAndAlerts(db, {
+      storeId: profile.store_id, userId: user.id, vendor: d.vendor, date: d.date, rawItems: body.items,
+    });
+    const { data: invoiceId, error: saveErr } = await db.rpc('save_invoice_v2', {
       inv: {
-        user_id: user.id, vendor: d.vendor, invoice_number: d.invoiceNumber, dup_key: dupKey(d.vendor, d.invoiceNumber),
-        invoice_date: d.date, total: d.total, period_tab: tab, sheet_row: row, sent_by: profile.initials,
-        comment, pdf_path: finalPath, duplicate_override: !!dup,
+        user_id: user.id, store_id: profile.store_id || '', vendor: d.vendor, invoice_number: d.invoiceNumber,
+        dup_key: dupKey(d.vendor, d.invoiceNumber), invoice_date: d.date, total: d.total, period_tab: tab, sheet_row: row,
+        sent_by: profile.initials, comment, pdf_path: finalPath, duplicate_override: !!dup,
       },
       lines: d.lines,
+      items,
+      alerts,
     });
     if (saveErr) throw new Error('Could not save the invoice: ' + saveErr.message);
     done.push('saved');
 
     // 4) Email — to the signed-in user only. If it fails, the invoice stays logged and is flagged.
     let emailError = null;
-    try {
-      const { data: pdf, error } = await bucket.download(finalPath);
-      if (error) throw new Error('could not attach the PDF: ' + error.message);
-      await sendEmail(buildEmail({ to: user.email, label, body: text, pdf: Buffer.from(await pdf.arrayBuffer()), fileName }));
-      await db.from('invoices').update({ emailed_to: user.email }).eq('id', invoiceId);
-    } catch (e) {
-      emailError = e.message;
-      await db.from('invoices').update({ email_error: emailError }).eq('id', invoiceId);
-      await sh.writeComment(tab, row, ['EMAIL FAILED — send manually.', comment].filter(Boolean).join(' ')).catch(() => {});
+    let to = user.email;
+    if (isDemo(user)) {
+      // The shared demo account has a made-up address: show the email, don't send it.
+      to = null;
+      emailError = null;
+    } else {
+      try {
+        const { data: pdf, error } = await bucket.download(finalPath);
+        if (error) throw new Error('could not attach the PDF: ' + error.message);
+        await sendEmail(buildEmail({ to: user.email, label, body: text, pdf: Buffer.from(await pdf.arrayBuffer()), fileName }));
+        await db.from('invoices').update({ emailed_to: user.email }).eq('id', invoiceId);
+      } catch (e) {
+        emailError = e.message;
+        await db.from('invoices').update({ email_error: emailError }).eq('id', invoiceId);
+        await sh.writeComment(tab, row, ['EMAIL FAILED — send manually.', comment].filter(Boolean).join(' ')).catch(() => {});
+      }
     }
 
     // PDF links are only ever made for files in the user's own folder.
     const { data: link } = isInOwnFolder(user.id, finalPath) ? await bucket.createSignedUrl(finalPath, 60 * 60) : { data: null };
     return json(200, {
-      label, subject: '[CLASS] ' + label, to: user.email, body: text, tab, row,
+      label, subject: '[CLASS] ' + label, to, demo: isDemo(user), body: text, tab, row, alerts, itemCount: items.length,
       fileUrl: link ? link.signedUrl : null, emailError, duplicateOverride: !!dup,
     });
   } catch (e) {
