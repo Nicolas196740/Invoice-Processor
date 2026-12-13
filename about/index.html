@@ -3,78 +3,120 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>About · Mister O1 Invoices</title>
-  <meta name="description" content="A class project that reads restaurant vendor invoices with AI, sorts them into accounting categories, checks the math and duplicates, and logs them in a weekly spreadsheet.">
+  <title>Invoice Pilot · AI invoice processing for restaurant groups</title>
+  <meta name="description" content="Snap a vendor invoice. AI reads it, sorts it into your accounting categories, logs it, and warns you when a supplier raises a price. Built for multi-store restaurant groups.">
   <link rel="stylesheet" href="/src/style.css">
+  <style>
+    .hero { background:var(--ink); color:#fff; border-radius:14px; padding:26px 20px; margin-bottom:14px; }
+    .hero h1 { font-size:27px; line-height:1.2; margin:0 0 10px; }
+    .hero p { color:#ddd; margin:0 0 18px; line-height:1.5; }
+    .hero .btn { margin:0 0 10px; }
+    .hero .btn.secondary { background:transparent; color:#fff; border-color:#555; }
+    .ba { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .ba > div { border-radius:10px; padding:12px; font-size:14px; line-height:1.45; }
+    .ba .before { background:var(--badbg); } .ba .after { background:var(--okbg); }
+    .ba b { display:block; margin-bottom:6px; }
+    .ba ul { margin:0; padding-left:18px; }
+    .feat { display:grid; gap:10px; }
+    .feat div { border:1px solid var(--line); border-radius:10px; padding:12px; }
+    .feat b { display:block; margin-bottom:3px; }
+    .feat span { color:var(--muted); font-size:14px; }
+    .demo-box { background:#fffaf0; border:1px solid #f5b700; border-radius:10px; padding:12px 14px; font-size:14px; }
+    .demo-box code { font:600 14px ui-monospace, Menlo, monospace; }
+  </style>
 </head>
 <body>
   <header>
-    <b>Mister O1 Invoices</b>
-    <nav><a href="/#/signin" class="js-signin">Sign in</a><a href="/privacy/">Privacy</a></nav>
+    <b>Invoice Pilot</b>
+    <nav><a href="/#/demo" class="js-signin">Try the demo</a><a href="/privacy/">Privacy</a></nav>
   </header>
   <main class="page">
-    <section class="card">
-      <a href="/#/signin" class="btn js-signin" id="cta">Sign in to try it</a>
-      <h1>About this app</h1>
-      <p>This is a real process at Mister O1, a pizza restaurant in Boca Raton: staff send every vendor invoice
-        to accounting. This app reads the invoice with Claude, sorts it into the accounting categories, checks the
-        math and duplicates, logs it in the right weekly spreadsheet tab, and emails the summary.</p>
+    <section class="hero">
+      <h1>Know what every invoice costs you, before you pay it.</h1>
+      <p>Snap a photo of a vendor invoice. AI reads every line, sorts it into your accounting categories,
+        logs it for accounting, and flags any supplier that raised a price since your last order.
+        Built for restaurant groups with more than one store.</p>
+      <a href="/#/demo" class="btn js-signin">Try the live demo</a>
+      <a href="#samples" class="btn secondary">Get a sample invoice</a>
+    </section>
 
-      <h2>How to test it</h2>
+    <section class="card">
+      <h2>Before and after</h2>
+      <div class="ba">
+        <div class="before"><b>Before</b>
+          <ul>
+            <li>Scan each paper invoice</li>
+            <li>Sort every line into categories by hand</li>
+            <li>Add up totals, type them into an email</li>
+            <li>Price increases go unnoticed until the P&amp;L</li>
+          </ul>
+        </div>
+        <div class="after"><b>After</b>
+          <ul>
+            <li>Photo in, categories out</li>
+            <li>Math and duplicates checked for you</li>
+            <li>Logged and emailed in one tap</li>
+            <li>Price changes flagged on the spot</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>What it does</h2>
+      <div class="feat">
+        <div><b>📸 Reads any invoice</b><span>PDF or phone photos. Claude reads the vendor, number, date, total and every product line.</span></div>
+        <div><b>🗂️ Sorts it your way</b><span>Each vendor has a rule (for example, the dairy supplier always goes to Dairy). You review it before anything is sent.</span></div>
+        <div><b>⚠️ Price-change alerts</b><span>Every item is compared with the last time your store bought it. A change of 5% or more shows before you hit Send, with the dollar impact.</span></div>
+        <div><b>📊 Spend dashboard</b><span>Weekly spend, categories, top vendors and open alerts, for one store or the whole group.</span></div>
+        <div><b>🏪 Built for groups</b><span>Staff join their store with an invite code. Owners see every store side by side.</span></div>
+        <div><b>✅ Safe by default</b><span>Totals must match to the cent, repeats are blocked, and each store only sees its own data.</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Try it in 2 minutes</h2>
+      <div class="demo-box">
+        <b>Demo login</b><br>
+        Email: <code>demo@invoicepilot.test</code><br>
+        Password: in the class submission.<br>
+        <span class="muted">The demo is a made-up 3-store pizza group with 8 weeks of sample invoices.</span>
+      </div>
       <ol>
-        <li>Download a sample invoice below.</li>
-        <li><a href="/#/signin" class="js-signin-text">Sign in with Google</a>.</li>
-        <li>Upload it and click <b>Read invoice</b>.</li>
-        <li>Review the categories and click <b>Send</b>.</li>
-        <li>Check your email and the
-          <a href="https://docs.google.com/spreadsheets/d/1w9fMOnig0XHMxEd7ZW0oLyGhKh-BXXcnA4a3ZPhWduA/edit?usp=sharing" target="_blank" rel="noopener">live spreadsheet</a>.</li>
+        <li><a href="/#/demo" class="js-signin-text">Sign in to the demo</a> and open <b>Dashboard</b>.</li>
+        <li>Download a sample invoice below and upload it in <b>New invoice</b>.</li>
+        <li>Watch the price alerts appear on the review screen, then click <b>Send</b>.</li>
+        <li>Back on the Dashboard, the new invoice and its alerts are there.</li>
       </ol>
-      <p class="tip">Try sending the same invoice twice to see the duplicate protection.</p>
-      <p class="muted">Each account can read up to 10 invoices per day. You only ever see your own invoices.</p>
-      <a class="btn secondary" href="https://docs.google.com/spreadsheets/d/1w9fMOnig0XHMxEd7ZW0oLyGhKh-BXXcnA4a3ZPhWduA/edit?usp=sharing" target="_blank" rel="noopener">See the live spreadsheet ↗</a>
-      <p class="muted">View-only. Opens in a new tab. Each week of the restaurant's closing calendar gets its own tab (e.g. P10W4).</p>
 
       <h2 id="samples">Sample invoices</h2>
-      <p>Made-up invoices in the layouts of the restaurant's real vendors (fake numbers, marked as samples).
-        Each one shows a different rule:</p>
+      <p class="muted">Made-up invoices in the layouts of real restaurant vendors (fake numbers, marked as samples).
+        Their prices are higher than the demo history, so they trigger alerts.</p>
       <ul class="samples">
         <li>
           <a class="btn secondary" href="/samples/sample-gfs-9041733518.pdf" download>⬇ Gordon Food Service (GFS)</a>
-          <span class="muted">The "Group Summary" table is split into accounting categories: Seafood + Grocery → Other food,
-            Frozen → Dough, Chemical → Janitorial &amp; Cleaning Supplies, Fuel Charge → Restaurant Expense.</span>
+          <span class="muted">Broadline supplier, 15 items. Split by its Group Summary page. Mozzarella and olive oil went up.</span>
         </li>
         <li>
           <a class="btn secondary" href="/samples/sample-warehouse-CO-004871.pdf" download>⬇ Warehouse 305 (dough)</a>
-          <span class="muted">Invoice "CO - 004871" is cleaned up to 004871; the whole invoice goes to Dough.</span>
+          <span class="muted">Whole invoice goes to Dough. The 10 oz dough ball went up.</span>
         </li>
         <li>
           <a class="btn secondary" href="/samples/sample-tita-12204.pdf" download>⬇ Tita (wine)</a>
-          <span class="muted">The AI decides between Beverage and Other food; wine is Beverage.</span>
+          <span class="muted">The AI decides between Beverage and Other food. The Chianti went up.</span>
         </li>
       </ul>
+      <p class="muted">The demo can read up to 20 invoices a day in total, and it never sends email.</p>
+    </section>
 
-      <h2>How it works</h2>
-      <ol>
-        <li><b>Sign in with Google.</b></li>
-        <li><b>Upload an invoice:</b> one PDF, or photos of each page taken with your phone (the app combines them into one PDF).</li>
-        <li><b>AI reads it:</b> Anthropic's Claude reads the vendor, invoice number, date, total and the category breakdown.</li>
-        <li><b>Rules sort it:</b> each vendor has a rule (for example, a dairy supplier always goes to "Dairy";
-          Gordon Food Service is split using its category summary page).</li>
-        <li><b>You check it:</b> you can edit everything. Sending stays locked until the categories add up to the
-          invoice total to the cent, and the app warns you if the invoice was already sent.</li>
-        <li><b>Send:</b> the invoice is logged in the right weekly tab of the class demo spreadsheet, saved, and emailed
-          <b>only to you</b>, with the PDF attached.</li>
-      </ol>
-
+    <section class="card">
       <h2>Built with</h2>
-      <p class="muted">Netlify (hosting and server functions), Supabase (sign-in, database, file storage),
-        Anthropic Claude API (reading invoices), Google Sheets API (weekly log), Gmail (emails).</p>
-
-      <h2>Important</h2>
-      <p>This is a student project for <b>ISM4421 (Applied AI for Business)</b> at Florida Atlantic University,
-        built by Nicolas Munoz. It is not a commercial product. It writes only to a class demo spreadsheet and never
-        emails the restaurant's accounting service.</p>
-
+      <p class="muted">Anthropic Claude API (reading invoices), Supabase (sign-in, database, file storage, row-level security),
+        Netlify (hosting and server functions), Google Sheets API (weekly accounting log). Built with Claude Code.</p>
+      <h2>About</h2>
+      <p>A student project for <b>ISM4421 (Applied AI for Business)</b> at Florida Atlantic University, built by
+        Nicolas Munoz. It started as a tool for one real pizza restaurant's invoice process. All data in the demo is made up,
+        and the app never emails a real accounting service.</p>
       <p><a href="/privacy/">Privacy Policy</a></p>
     </section>
   </main>
@@ -82,8 +124,8 @@
     // Already signed in on this device? Then the buttons open the app instead.
     try {
       if (localStorage.getItem('sb-ztksfrnobaefsrtnziqv-auth-token')) {
-        document.querySelectorAll('.js-signin').forEach(function (a) { a.href = '/'; a.textContent = 'Open the app'; });
-        document.querySelectorAll('.js-signin-text').forEach(function (a) { a.href = '/'; a.textContent = 'Open the app'; });
+        document.querySelectorAll('.js-signin').forEach(function (a) { a.href = '/#/dashboard'; a.textContent = 'Open the app'; });
+        document.querySelectorAll('.js-signin-text').forEach(function (a) { a.href = '/#/dashboard'; a.textContent = 'Open the app'; });
       }
     } catch (e) {}
   </script>
