@@ -5,6 +5,15 @@ import { admin, isInOwnFolder } from '../lib/supabase-admin.js';
 import { readInvoice } from '../lib/claude.js';
 import { matchVendor } from '../../shared/rules.js';
 
+/** Plain-language error for the phone (the full error stays in the Netlify function log). */
+function friendly(e) {
+  const status = e && e.status;
+  if (status === 401 || status === 403) return 'The AI service is not set up right now (API key problem). Please tell the app owner.';
+  if (status === 429 || status === 529) return 'The AI service is busy. Wait a minute and try again.';
+  if (status >= 500) return 'The AI service had a hiccup. Try again.';
+  return (e && e.message) || 'Something went wrong reading the invoice.';
+}
+
 const MAX_PDF_BYTES = 20 * 1024 * 1024; // Claude accepts up to 32 MB per request; base64 makes files ~33% bigger.
 
 export default async (req) => {
@@ -38,7 +47,7 @@ export default async (req) => {
     console.error(e);
     await db.from('ai_jobs').update({
       status: 'error',
-      error: e.message || 'Something went wrong reading the invoice.',
+      error: friendly(e),
       updated_at: new Date().toISOString(),
     }).eq('id', job.id);
   }
